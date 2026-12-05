@@ -1,8 +1,8 @@
 replicaCount: 1
 
 image:
-  repository: pulsegw-ingress
-  tag: local
+  repository: ghcr.io/keremzytn/pulsegw-ingress
+  tag: "0.1.0"
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
