@@ -26,4 +26,16 @@ pub struct Config {
     /// Resync period in seconds.
     #[arg(long, env = "RESYNC_SECS", default_value_t = 30)]
     pub resync_secs: u64,
+
+    /// Enable Lease-based leader election (recommended for replicaCount > 1).
+    #[arg(long, env = "LEADER_ELECTION", default_value_t = true)]
+    pub leader_election: bool,
+
+    /// Namespace for the leader Lease object.
+    #[arg(long, env = "LEASE_NAMESPACE", default_value = "")]
+    pub lease_namespace: String,
+
+    /// Name of the leader Lease object.
+    #[arg(long, env = "LEASE_NAME", default_value = "pulsegw-ingress-leader")]
+    pub lease_name: String,
 }

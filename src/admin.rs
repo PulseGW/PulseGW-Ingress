@@ -55,6 +55,9 @@ pub struct Route {
     pub uri: String,
     #[serde(default)]
     pub methods: Vec<String>,
+    /// Empty = any host.
+    #[serde(default)]
+    pub hosts: Vec<String>,
     pub upstream_id: String,
     #[serde(default)]
     pub plugins: Vec<serde_json::Value>,
