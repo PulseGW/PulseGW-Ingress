@@ -35,6 +35,20 @@ spec:
               value: {{ .Values.enableGatewayApi | quote }}
             - name: RESYNC_SECS
               value: {{ .Values.resyncSecs | quote }}
+            - name: LEADER_ELECTION
+              value: {{ .Values.leaderElection | quote }}
+            - name: LEASE_NAME
+              value: {{ .Values.leaseName | quote }}
+            - name: LEASE_NAMESPACE
+              value: {{ .Values.leaseNamespace | default .Release.Namespace | quote }}
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
             - name: RUST_LOG
               value: info
           resources:

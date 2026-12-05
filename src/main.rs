@@ -1,5 +1,6 @@
 mod admin;
 mod config;
+mod leader;
 mod reconcile;
 mod translate;
 

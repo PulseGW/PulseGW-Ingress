@@ -1,0 +1,12 @@
+{{- if .Values.ingressClassResource.create }}
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: {{ .Values.ingressClass | default "pulsegw" }}
+  labels:
+    {{- include "pulsegw-ingress.labels" . | nindent 4 }}
+  annotations:
+    ingressclass.kubernetes.io/is-default-class: {{ .Values.ingressClassResource.default | default false | quote }}
+spec:
+  controller: pulsegw.io/ingress-controller
+{{- end }}

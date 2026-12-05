@@ -71,6 +71,21 @@ pub fn ingress_to_desired(ing: &Ingress, ingress_class: &str) -> DesiredState {
                 path.path_type.as_str(),
             );
 
+            let https_anno = meta
+                .annotations
+                .as_ref()
+                .and_then(|a| {
+                    a.get("pulsegw.io/backend-protocol")
+                        .or_else(|| a.get("nginx.ingress.kubernetes.io/backend-protocol"))
+                })
+                .map(|v| v.eq_ignore_ascii_case("https"))
+                .unwrap_or(false);
+            let scheme = if https_anno || port == 443 {
+                "https"
+            } else {
+                "http"
+            };
+
             out.upstreams.push(Upstream {
                 id: up_id.clone(),
                 nodes: vec![UpstreamNode {
@@ -78,7 +93,7 @@ pub fn ingress_to_desired(ing: &Ingress, ingress_class: &str) -> DesiredState {
                     port,
                     weight: 1,
                 }],
-                scheme: "http".into(),
+                scheme: scheme.into(),
                 lb: "round_robin".into(),
                 health_check: None,
                 circuit_breaker: None,
@@ -86,26 +101,22 @@ pub fn ingress_to_desired(ing: &Ingress, ingress_class: &str) -> DesiredState {
                 sticky_cookie: None,
             });
 
-            let mut plugins = vec![serde_json::json!({
+            let plugins = vec![serde_json::json!({
                 "name": "logging",
                 "enabled": true,
                 "config": {}
             })];
-            if !host.is_empty() {
-                // Host filter via proxy-rewrite set header check is not a filter;
-                // store host as extension for future host plugin. For MVP we
-                // attach request-id only.
-                plugins.push(serde_json::json!({
-                    "name": "request-id",
-                    "enabled": true,
-                    "config": {}
-                }));
-            }
+            let hosts = if host.is_empty() {
+                vec![]
+            } else {
+                vec![host.clone()]
+            };
 
             out.routes.push(Route {
                 id: route_id,
                 uri,
                 methods: vec![],
+                hosts,
                 upstream_id: up_id,
                 plugins,
                 priority: 100 - pi as i32,
@@ -149,7 +160,6 @@ pub struct Meta {
 #[derive(Debug, serde::Deserialize)]
 pub struct HttpRouteSpec {
     #[serde(default)]
-    #[allow(dead_code)]
     pub hostnames: Vec<String>,
     #[serde(default)]
     pub rules: Vec<HttpRouteRule>,
@@ -211,6 +221,7 @@ pub fn httproute_to_desired(route: &HttpRouteView) -> DesiredState {
         let port = backend.port.unwrap_or(80);
         let up_id = format!("{MANAGED_PREFIX}{ns}.{name}.gw.up.{ri}");
         let route_id = format!("{MANAGED_PREFIX}{ns}.{name}.gw.rt.{ri}");
+        let scheme = if port == 443 { "https" } else { "http" };
 
         out.upstreams.push(Upstream {
             id: up_id.clone(),
@@ -219,7 +230,7 @@ pub fn httproute_to_desired(route: &HttpRouteView) -> DesiredState {
                 port,
                 weight: 1,
             }],
-            scheme: "http".into(),
+            scheme: scheme.into(),
             lb: "round_robin".into(),
             health_check: None,
             circuit_breaker: None,
@@ -230,6 +241,7 @@ pub fn httproute_to_desired(route: &HttpRouteView) -> DesiredState {
             id: route_id,
             uri: path,
             methods: vec![],
+            hosts: route.spec.hostnames.clone(),
             upstream_id: up_id,
             plugins: vec![serde_json::json!({
                 "name": "logging",
@@ -252,5 +264,34 @@ mod tests {
         assert_eq!(normalize_ingress_path("/api", "Prefix"), "/api/*");
         assert_eq!(normalize_ingress_path("/api/", "Prefix"), "/api/*");
         assert_eq!(normalize_ingress_path("/x", "Exact"), "/x");
+    }
+
+    #[test]
+    fn httproute_copies_hostnames_and_https_port() {
+        let view = HttpRouteView {
+            metadata: Meta {
+                name: "demo".into(),
+                namespace: Some("ns".into()),
+            },
+            spec: HttpRouteSpec {
+                hostnames: vec!["api.example.com".into()],
+                rules: vec![HttpRouteRule {
+                    matches: vec![HttpRouteMatch {
+                        path: Some(PathMatch {
+                            type_: Some("PathPrefix".into()),
+                            value: Some("/v1".into()),
+                        }),
+                    }],
+                    backend_refs: vec![BackendRef {
+                        name: "svc".into(),
+                        port: Some(443),
+                        namespace: None,
+                    }],
+                }],
+            },
+        };
+        let desired = httproute_to_desired(&view);
+        assert_eq!(desired.routes[0].hosts, vec!["api.example.com"]);
+        assert_eq!(desired.upstreams[0].scheme, "https");
     }
 }

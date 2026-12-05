@@ -24,9 +24,16 @@ admin:
   secretKey: token
 
 ingressClass: pulsegw
+ingressClassResource:
+  create: true
+  default: false
 watchNamespace: ""
 enableGatewayApi: true
 resyncSecs: 30
+leaderElection: true
+leaseName: pulsegw-ingress-leader
+# Empty = POD_NAMESPACE
+leaseNamespace: ""
 
 resources:
   requests:
