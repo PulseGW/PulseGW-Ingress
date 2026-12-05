@@ -1,0 +1,16 @@
+apiVersion: v2
+name: pulsegw-ingress
+description: Kubernetes Ingress / Gateway API controller for PulseGW
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/keremzytn/PulseGW-Ingress
+sources:
+  - https://github.com/keremzytn/PulseGW-Ingress
+keywords:
+  - ingress
+  - gateway-api
+  - pulsegw
+maintainers:
+  - name: keremzytn
+    url: https://github.com/keremzytn

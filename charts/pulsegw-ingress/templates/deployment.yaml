@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "pulsegw-ingress.fullname" . }}
+  labels:
+    {{- include "pulsegw-ingress.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "pulsegw-ingress.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "pulsegw-ingress.labels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "pulsegw-ingress.serviceAccountName" . }}
+      containers:
+        - name: controller
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: PULSEGW_ADMIN_URL
+              value: {{ .Values.admin.url | quote }}
+            - name: PULSEGW_ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ if .Values.admin.existingSecret }}{{ .Values.admin.existingSecret }}{{ else }}{{ include "pulsegw-ingress.fullname" . }}-admin{{ end }}
+                  key: {{ .Values.admin.secretKey }}
+            - name: INGRESS_CLASS
+              value: {{ .Values.ingressClass | quote }}
+            - name: WATCH_NAMESPACE
+              value: {{ .Values.watchNamespace | quote }}
+            - name: ENABLE_GATEWAY_API
+              value: {{ .Values.enableGatewayApi | quote }}
+            - name: RESYNC_SECS
+              value: {{ .Values.resyncSecs | quote }}
+            - name: RUST_LOG
+              value: info
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

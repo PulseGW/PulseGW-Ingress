@@ -1,0 +1,41 @@
+replicaCount: 1
+
+image:
+  repository: pulsegw-ingress
+  tag: local
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+rbac:
+  create: true
+
+admin:
+  url: "http://pulsegw.default.svc:9180"
+  token: "pulsegw-dev-token"
+  existingSecret: ""
+  secretKey: token
+
+ingressClass: pulsegw
+watchNamespace: ""
+enableGatewayApi: true
+resyncSecs: 30
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
