@@ -3,6 +3,7 @@ name: ci
 on:
   push:
     branches: [main, master]
+    tags: ["v*"]
   pull_request:
 
 env:
@@ -37,12 +38,23 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/setup-buildx-action@v3
+      - name: Image tags
+        id: tags
+        run: |
+          REF="${GITHUB_REF_NAME}"
+          VER="${REF#v}"
+          OWNER="${GITHUB_REPOSITORY_OWNER}"
+          {
+            echo "list<<EOF"
+            echo "ghcr.io/${OWNER}/pulsegw-ingress:${VER}"
+            echo "ghcr.io/${OWNER}/pulsegw-ingress:${REF}"
+            echo "ghcr.io/${OWNER}/pulsegw-ingress:${GITHUB_SHA}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
         with:
           context: .
           file: Dockerfile
           push: true
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/pulsegw-ingress:${{ github.ref_name }}
-            ghcr.io/${{ github.repository_owner }}/pulsegw-ingress:${{ github.sha }}
+          tags: ${{ steps.tags.outputs.list }}
           platforms: linux/amd64
