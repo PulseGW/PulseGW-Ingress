@@ -17,11 +17,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
       - name: Helm lint
         run: |
-          curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
           helm lint charts/pulsegw-ingress
-          helm template test charts/pulsegw-ingress >/dev/null
+          helm template test charts/pulsegw-ingress \
+            --set admin.token=ci-test-token-not-for-prod >/dev/null
 
   publish:
     if: startsWith(github.ref, 'refs/tags/v')

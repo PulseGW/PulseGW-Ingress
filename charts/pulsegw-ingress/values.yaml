@@ -19,7 +19,8 @@ rbac:
 
 admin:
   url: "http://pulsegw.default.svc:9180"
-  token: "pulsegw-dev-token"
+  # Required — set via --set admin.token=... or existingSecret.
+  token: ""
   existingSecret: ""
   secretKey: token
 
@@ -34,6 +35,22 @@ leaderElection: true
 leaseName: pulsegw-ingress-leader
 # Empty = POD_NAMESPACE
 leaseNamespace: ""
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 10001
+  capabilities:
+    drop:
+      - ALL
 
 resources:
   requests:

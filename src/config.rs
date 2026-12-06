@@ -7,8 +7,8 @@ pub struct Config {
     #[arg(long, env = "PULSEGW_ADMIN_URL", default_value = "http://127.0.0.1:9180")]
     pub admin_url: String,
 
-    /// Bearer token for PulseGW Admin API.
-    #[arg(long, env = "PULSEGW_ADMIN_TOKEN", default_value = "pulsegw-dev-token")]
+    /// Bearer token for PulseGW Admin API (required — no insecure default).
+    #[arg(long, env = "PULSEGW_ADMIN_TOKEN")]
     pub admin_token: String,
 
     /// IngressClass name this controller claims.

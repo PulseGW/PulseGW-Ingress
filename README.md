@@ -12,7 +12,7 @@ Kubernetes controller that watches **Ingress** (`ingressClassName: pulsegw`) and
 
 ```bash
 export PULSEGW_ADMIN_URL=http://127.0.0.1:9180
-export PULSEGW_ADMIN_TOKEN=pulsegw-dev-token
+export PULSEGW_ADMIN_TOKEN="$(openssl rand -hex 32)"   # must match gateway admin token
 export INGRESS_CLASS=pulsegw
 cargo run
 ```
@@ -26,7 +26,7 @@ Chart: [`charts/pulsegw-ingress`](charts/pulsegw-ingress).
 ```bash
 helm upgrade --install pulsegw-ingress ./charts/pulsegw-ingress \
   --set admin.url=http://pulsegw.default.svc:9180 \
-  --set admin.token=pulsegw-dev-token
+  --set admin.token="$PULSEGW_ADMIN_TOKEN"
 ```
 
 ## Example Ingress

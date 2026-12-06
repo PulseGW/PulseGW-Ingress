@@ -15,8 +15,12 @@ spec:
         {{- include "pulsegw-ingress.labels" . | nindent 8 }}
     spec:
       serviceAccountName: {{ include "pulsegw-ingress.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
         - name: controller
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
